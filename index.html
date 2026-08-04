@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aussagenlogik und Graphen &ndash; Interaktive Rätselwerkstatt</title>
+<style>
+:root{
+  --bg:#f6f5fa;
+  --bg-panel:#ffffff;
+  --text:#1f2937;
+  --text-light:#5b6474;
+  --accent:#7c3aed;
+  --accent-dark:#6d28d9;
+  --accent-light:#ede9fe;
+  --border:#e2e8f0;
+  --code-bg:#eef2f7;
+  --success:#15803d;
+  --success-bg:#dcfce7;
+  --error:#b91c1c;
+  --error-bg:#fee2e2;
+  --radius:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0;font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;}
+a{color:var(--accent);text-decoration:none;}
+a:hover{text-decoration:underline;}
+
+.app{display:flex;min-height:100vh;}
+.sidebar{width:280px;flex-shrink:0;background:#1e1b2e;color:#e5e7eb;padding:20px 14px 40px;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sidebar h1{font-size:1.12rem;color:#fff;margin:4px 6px 4px;line-height:1.3;}
+.sidebar .subtitle{font-size:.78rem;color:#9ca3af;margin:0 6px 20px;}
+.nav-link{display:block;width:100%;text-align:left;background:none;border:none;color:#e5e7eb;font-size:.88rem;padding:9px 10px;border-radius:8px;cursor:pointer;margin-bottom:3px;}
+.nav-link:hover{background:#2d2844;}
+.nav-link.active{background:#4c1d95;color:#ddd6fe;font-weight:600;}
+.nav-section-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin:18px 8px 6px;}
+.sidebar-footer{margin-top:24px;padding:10px 8px;font-size:.72rem;color:#6b7280;border-top:1px solid #2d2844;}
+
+.content{flex:1;padding:36px 44px 90px;max-width:980px;}
+.page{display:none;}
+.page.active{display:block;}
+
+.mobile-topbar{display:none;}
+@media (max-width:900px){
+  .sidebar{position:fixed;left:0;top:0;z-index:50;transform:translateX(-100%);transition:transform .25s ease;width:80%;max-width:300px;}
+  .sidebar.open{transform:translateX(0);}
+  .content{padding:80px 18px 60px;}
+  .mobile-topbar{display:flex;align-items:center;gap:12px;position:fixed;top:0;left:0;right:0;height:56px;background:#1e1b2e;color:#fff;padding:0 16px;z-index:40;}
+  .mobile-topbar button{background:none;border:1px solid #4c4669;color:#fff;border-radius:6px;font-size:1.1rem;padding:4px 10px;cursor:pointer;}
+  .app{padding-top:56px;}
+}
+
+h2.chapter-title{font-size:1.8rem;margin:0 0 4px;}
+.chapter-kicker{font-size:.85rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-light);margin-bottom:6px;}
+h3.section-title{font-size:1.3rem;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--border);}
+h4.subsection-title{font-size:1.08rem;margin:26px 0 10px;}
+p{margin:0 0 14px;}
+ul,ol{margin:0 0 14px;padding-left:22px;}
+li{margin-bottom:6px;}
+strong{font-weight:700;}
+.lead{font-size:1.06rem;color:var(--text-light);margin-bottom:22px;}
+
+.box{background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin:18px 0;box-shadow:var(--shadow);}
+.def-box{border-left:5px solid var(--accent);}
+.def-box .box-label{color:var(--accent-dark);}
+.example-box{border-left:5px solid #059669;}
+.example-box .box-label{color:#047857;}
+.note-box{border-left:5px solid #d97706;background:#fffaf0;}
+.note-box .box-label{color:#b45309;}
+.box-label{font-weight:700;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;display:block;}
+
+code,.mono{font-family:"Cascadia Code","Consolas",monospace;background:var(--code-bg);padding:2px 6px;border-radius:5px;font-size:.92em;}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:.92rem;}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:center;}
+th{background:#f1f5f9;}
+table.left td:first-child, table.left th:first-child{text-align:left;}
+
+.lernziel{display:flex;gap:10px;align-items:flex-start;background:var(--accent-light);border-radius:var(--radius);padding:14px 18px;margin-bottom:26px;}
+.lernziel strong{color:var(--accent-dark);}
+
+.exercise-block{background:#faf5ff;border:1px solid #e9d5ff;border-radius:var(--radius);padding:22px 24px;margin:22px 0 40px;}
+.exercise-block h5{margin:0 0 6px;font-size:1.05rem;color:#6b21a8;}
+.exercise-intro{color:var(--text-light);font-size:.92rem;margin-bottom:18px;}
+.task-block{background:#fff;border:1px solid #e9d5ff;border-radius:8px;padding:16px 18px;margin-bottom:16px;}
+.task-block:last-child{margin-bottom:0;}
+.task-prompt{font-weight:600;margin-bottom:10px;}
+.task-input{width:100%;max-width:520px;border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-family:inherit;font-size:.92rem;}
+textarea.task-input{min-height:70px;resize:vertical;}
+.task-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;}
+.submit-btn{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:.86rem;cursor:pointer;font-weight:600;margin-top:8px;}
+.submit-btn:hover{background:var(--accent-dark);}
+.submit-warning{color:#b45309;font-size:.85rem;margin-top:6px;display:none;}
+.solution-box{display:none;margin-top:14px;background:#f5f3ff;border-left:4px solid var(--accent);border-radius:6px;padding:12px 16px;font-size:.92rem;}
+.solution-box.visible{display:block;}
+.solution-box .box-label{color:var(--accent-dark);}
+.check-result{margin-top:8px;font-weight:600;font-size:.88rem;}
+.check-result.correct{color:var(--success);}
+.check-result.wrong{color:var(--error);}
+.radio-options{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
+.radio-options label{font-size:.9rem;display:flex;gap:8px;align-items:center;cursor:pointer;}
+
+.demo-box{background:#171429;color:#e2e8f0;border-radius:var(--radius);padding:20px 22px;margin:18px 0;}
+.demo-box h5{margin:0 0 10px;color:#c4b5fd;font-size:.92rem;text-transform:uppercase;letter-spacing:.04em;}
+.demo-box svg{background:#241f3d;border-radius:8px;max-width:100%;}
+.demo-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0;}
+.demo-btn{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:.82rem;cursor:pointer;font-weight:600;}
+.demo-btn:hover{background:var(--accent-dark);}
+.demo-btn.secondary{background:#3d3760;}
+.demo-btn.secondary:hover{background:#4c4573;}
+.demo-btn:disabled{opacity:.45;cursor:default;}
+.demo-output{background:#241f3d;border-radius:8px;padding:12px 14px;font-family:"Cascadia Code","Consolas",monospace;font-size:.84rem;min-height:1.4em;white-space:pre-wrap;word-break:break-word;}
+.demo-note{font-size:.78rem;color:#a5a0c0;margin-top:8px;}
+
+/* truth-table toggle buttons */
+.tt-toggle{
+  width:46px;height:34px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#94a3b8;font-weight:700;cursor:pointer;font-size:.9rem;
+}
+.tt-toggle.val-w{background:#dcfce7;color:#15803d;border-color:#15803d;}
+.tt-toggle.val-f{background:#fee2e2;color:#b91c1c;border-color:#b91c1c;}
+.tt-toggle.correct{outline:3px solid #86efac;}
+.tt-toggle.wrong{outline:3px solid #fca5a5;}
+
+/* jugs */
+.jug-row{display:flex;gap:26px;align-items:flex-end;justify-content:center;margin:16px 0;}
+.jug{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.jug .glass{
+  width:74px;border:3px solid #a5a0c0;border-top:none;border-radius:0 0 10px 10px;position:relative;background:#241f3d;overflow:hidden;display:flex;align-items:flex-end;
+}
+.jug .water{width:100%;background:linear-gradient(180deg,#60a5fa,#2563eb);transition:height .3s ease;}
+.jug .cap-label{font-size:.78rem;color:#c4b5fd;font-weight:700;}
+.jug .amount{font-family:monospace;font-size:.95rem;color:#fff;font-weight:700;}
+.pour-grid{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:8px;margin:12px 0;}
+@media (max-width:600px){.pour-grid{grid-template-columns:1fr 1fr;}}
+
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px;}
+@media (max-width:700px){.home-grid{grid-template-columns:1fr;}}
+.task-card{display:block;background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);cursor:pointer;border-top:5px solid var(--accent);color:var(--text);}
+.task-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.1);text-decoration:none;}
+.task-card h4{margin:0 0 6px;font-size:1.02rem;}
+.task-card p{margin:0;font-size:.85rem;color:var(--text-light);}
+
+.chapter-nav-footer{display:flex;justify-content:space-between;margin-top:44px;padding-top:20px;border-top:1px solid var(--border);}
+.chapter-nav-footer button{background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:10px 16px;cursor:pointer;font-size:.86rem;color:var(--text);}
+.chapter-nav-footer button:hover{background:var(--accent-light);border-color:var(--accent);}
+</style>
+</head>
+<body>
+
+<div class="mobile-topbar">
+  <button onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+  <strong>Aussagenlogik &amp; Graphen</strong>
+</div>
+
+<div class="app">
+  <nav class="sidebar" id="sidebar">
+    <h1>Aussagenlogik und Graphen</h1>
+    <p class="subtitle">Interaktive Rätselwerkstatt</p>
+
+    <button class="nav-link" data-page="home" onclick="showPage('home')">&#8962; Startseite</button>
+
+    <div class="nav-section-label">Logik</div>
+    <button class="nav-link" data-page="logik" onclick="showPage('logik')">1&nbsp; Aussagenlogik: Grundlagen</button>
+    <button class="nav-link" data-page="moerder" onclick="showPage('moerder')">2&nbsp; Logikrätsel: Mördersuche</button>
+
+    <div class="nav-section-label">Graphen-Rätsel</div>
+    <button class="nav-link" data-page="nikolaus" onclick="showPage('nikolaus')">3&nbsp; Das Haus des Nikolaus</button>
+    <button class="nav-link" data-page="koenigsberg" onclick="showPage('koenigsberg')">4&nbsp; Königsberger Brücken</button>
+    <button class="nav-link" data-page="hamilton" onclick="showPage('hamilton')">5&nbsp; Sitzordnung &amp; Hamilton</button>
+    <button class="nav-link" data-page="kruege" onclick="showPage('kruege')">6&nbsp; Die drei Krüge</button>
+
+    <div class="sidebar-footer">Erstellt auf Basis des ZPG-IMP-Materials „Aussagenlogik und Graphen“ (O. Grund, 2018)</div>
+  </nav>
+
+  <main class="content" id="content">
+
+    <!-- ======================= HOME ======================= -->
+    <section class="page active" id="page-home">
+      <div class="chapter-kicker">Willkommen</div>
+      <h2 class="chapter-title">Aussagenlogik und Graphen &ndash; Rätselwerkstatt</h2>
+      <p class="lead">Logik und Graphen gehören zusammen: Mit logischen Argumentationsketten löst man Rätsel systematisch &ndash; und Graphen machen die Lösungswege sichtbar. Auf dieser Seite bearbeitest du klassische Probleme der Graphentheorie als interaktive Spiele und lernst dabei, präzise zu argumentieren.</p>
+
+      <div class="box def-box">
+        <span class="box-label">So arbeitest du mit dieser Seite</span>
+        <p style="margin-bottom:0">Jedes Kapitel beginnt mit einem <strong>interaktiven Rätsel zum Selbst-Probieren</strong>. Erst wenn du einen eigenen Versuch unternommen bzw. einen Lösungsvorschlag eingegeben hast, kannst du die Musterlösung und die dahinterstehende Theorie aufdecken. Probieren geht vor Studieren!</p>
+      </div>
+
+      <div class="home-grid">
+        <a class="task-card" onclick="showPage('logik')"><h4>1 · Aussagenlogik: Grundlagen</h4><p>Aussagen, Wahrheitswerte und deine erste Wahrheitstafel.</p></a>
+        <a class="task-card" onclick="showPage('moerder')"><h4>2 · Logikrätsel: Mördersuche</h4><p>Überführe den Täter mit einer systematischen Hypothesen-Tabelle.</p></a>
+        <a class="task-card" onclick="showPage('nikolaus')"><h4>3 · Das Haus des Nikolaus</h4><p>Zeichne das berühmte Haus in einem Zug – und finde heraus, warum das nicht überall klappt.</p></a>
+        <a class="task-card" onclick="showPage('koenigsberg')"><h4>4 · Königsberger Brücken</h4><p>Das Problem, mit dem Euler 1736 die Graphentheorie begründete.</p></a>
+        <a class="task-card" onclick="showPage('hamilton')"><h4>5 · Sitzordnung &amp; Hamilton</h4><p>Finde eine Sitzordnung am runden Tisch – als Hamilton-Kreis im Graphen.</p></a>
+        <a class="task-card" onclick="showPage('kruege')"><h4>6 · Die drei Krüge</h4><p>Ein Umfüllrätsel – und sein verblüffend eleganter Zustandsgraph.</p></a>
+      </div>
+    </section>
+
+    <!-- ======================= ENGINE ======================= -->
+    <script>
+    /* ---------------- Navigation ---------------- */
+    function showPage(id){
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      const target = document.getElementById('page-'+id);
+      if(target) target.classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(b=>b.classList.remove('active'));
+      const btn = document.querySelector('.nav-link[data-page="'+id+'"]');
+      if(btn) btn.classList.add('active');
+      window.scrollTo(0,0);
+      document.getElementById('sidebar').classList.remove('open');
+      try{ window.location.hash = id; }catch(e){}
+    }
+    window.addEventListener('load', function(){
+      const h = window.location.hash.replace('#','');
+      if(h) showPage(h);
+    });
+
+    /* ---------------- SVG graph rendering (with curved multi-edges) ---------------- */
+    const NODE_R = 18;
+    function svgEl(tag, attrs){
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for(const k in attrs) el.setAttribute(k, attrs[k]);
+      return el;
+    }
+    function drawGraph(svg, nodes, edges, opts){
+      opts = opts||{};
+      svg.innerHTML='';
+      const nodeById = {}; nodes.forEach(n=>nodeById[n.id]=n);
+      if(opts.directed){
+        const marker = svgEl('marker',{id:opts.markerId||'arrow', markerWidth:10, markerHeight:10, refX:8, refY:3, orient:'auto', markerUnits:'strokeWidth'});
+        marker.appendChild(svgEl('path',{d:'M0,0 L0,6 L9,3 z', fill:opts.edgeColor||'#64748b'}));
+        const defs = svgEl('defs',{}); defs.appendChild(marker); svg.appendChild(defs);
+      }
+      edges.forEach(e=>{
+        if(e.active===false) return;
+        const a = nodeById[e.a], b = nodeById[e.b];
+        if(!a||!b) return;
+        const dx=b.x-a.x, dy=b.y-a.y, len=Math.sqrt(dx*dx+dy*dy)||1;
+        const ux=dx/len, uy=dy/len;
+        const x1=a.x+ux*NODE_R, y1=a.y+uy*NODE_R, x2=b.x-ux*NODE_R, y2=b.y-uy*NODE_R;
+        const stroke = e.color||opts.edgeColor||'#64748b';
+        const width = e.highlight?4.5:2.5;
+        if(e.bend){
+          // curved edge: quadratic path with perpendicular control-point offset
+          const mx=(x1+x2)/2 - uy*e.bend, my=(y1+y2)/2 + ux*e.bend;
+          const path = svgEl('path',{d:'M'+x1+' '+y1+' Q'+mx+' '+my+' '+x2+' '+y2, fill:'none', stroke, 'stroke-width':width});
+          if(e.dashed) path.setAttribute('stroke-dasharray','5,4');
+          svg.appendChild(path);
+        } else {
+          const line = svgEl('line',{x1,y1,x2,y2,stroke,'stroke-width':width});
+          if(e.dashed) line.setAttribute('stroke-dasharray','5,4');
+          svg.appendChild(line);
+        }
+      });
+      nodes.forEach(n=>{
+        const g = svgEl('g',{});
+        const circle = svgEl('circle',{cx:n.x,cy:n.y,r:n.r||NODE_R,fill:n.color||'#3d3760',stroke:n.stroke||'#a5a0c0','stroke-width':2});
+        if(n.onClick){ circle.style.cursor='pointer'; }
+        g.appendChild(circle);
+        const label = svgEl('text',{x:n.x,y:n.y+4,'text-anchor':'middle','font-size':n.fontSize||12,'font-weight':'bold',fill:'#fff'});
+        label.textContent=n.label!==undefined?n.label:n.id;
+        g.appendChild(label);
+        if(n.sub){
+          const sub = svgEl('text',{x:n.x,y:n.y+(n.r||NODE_R)+14,'text-anchor':'middle','font-size':10,fill:'#c4b5fd'});
+          sub.textContent = n.sub; g.appendChild(sub);
+        }
+        if(n.onClick){ g.addEventListener('click', n.onClick); }
+        svg.appendChild(g);
+      });
+    }
+
+    /* ---------------- One-stroke tracing game ----------------
+       Click nodes in sequence; each step consumes one unused edge
+       between current and clicked node. Win: all edges used.       */
+    function traceGame(cfg){
+      // cfg: {svgId, outputId, resetId, undoId, nodes, edges, winMsg, closedRequired}
+      const svg = document.getElementById(cfg.svgId);
+      const out = document.getElementById(cfg.outputId);
+      let path=[];           // sequence of node ids
+      let used=new Set();    // indices into cfg.edges
+      let finished=false;
+      function findUnusedEdge(u,v){
+        for(let i=0;i<cfg.edges.length;i++){
+          if(used.has(i)) continue;
+          const e=cfg.edges[i];
+          if((e.a===u&&e.b===v)||(e.a===v&&e.b===u)) return i;
+        }
+        return -1;
+      }
+      function render(msg){
+        const cur = path.length? path[path.length-1] : null;
+        const nodes = cfg.nodes.map(n=>({...n,
+          color: n.id===cur ? '#f59e0b' : (path.includes(n.id)?'#7c3aed':'#3d3760'),
+          onClick: ()=>click(n.id)
+        }));
+        const edges = cfg.edges.map((e,i)=>({...e, highlight:used.has(i), color: used.has(i)?'#34d399':undefined}));
+        drawGraph(svg, nodes, edges, {});
+        const status = 'Benutzte Kanten: '+used.size+' von '+cfg.edges.length+
+          (path.length? ('   |   Weg bisher: '+path.join(' – ')) : '');
+        out.textContent = (msg? msg+'\n':'') + status;
+      }
+      function click(id){
+        if(finished) return;
+        if(path.length===0){
+          path.push(id);
+          render('Start bei Knoten '+id+'. Klicke nun nacheinander benachbarte Knoten an.');
+          return;
+        }
+        const cur = path[path.length-1];
+        if(id===cur){ render('Du bist bereits bei Knoten '+id+'.'); return; }
+        const ei = findUnusedEdge(cur,id);
+        if(ei===-1){
+          render('⚠ Von '+cur+' nach '+id+' gibt es keine (noch unbenutzte) Kante!');
+          return;
+        }
+        used.add(ei);
+        path.push(id);
+        if(used.size===cfg.edges.length){
+          const closed = path[0]===path[path.length-1];
+          if(cfg.closedRequired && !closed){
+            render('Alle Kanten benutzt – aber Start ('+path[0]+') und Ziel ('+id+') sind verschieden. Für eine geschlossene Eulertour müsstest du zum Start zurückkehren!');
+          } else {
+            finished=true;
+            render('🎉 GESCHAFFT! '+(cfg.winMsg||'Alle Kanten in einem Zug durchlaufen!')+(closed?' (geschlossener Kantenzug)':' (offener Kantenzug: Start '+path[0]+', Ziel '+id+')'));
+          }
+          if(cfg.onWin) cfg.onWin(path);
+          return;
+        }
+        // check for dead end
+        const nbUnused = cfg.nodes.some(n=>findUnusedEdge(id,n.id)!==-1);
+        if(!nbUnused){
+          render('✗ Sackgasse bei Knoten '+id+'! Es gibt keine unbenutzte Kante mehr von hier aus. Versuche es mit „Neu starten“ erneut – vielleicht mit einem anderen Startknoten?');
+          return;
+        }
+        render();
+      }
+      document.getElementById(cfg.resetId).onclick=()=>{ path=[]; used=new Set(); finished=false; render('Neu gestartet. Wähle einen Startknoten.'); };
+      if(cfg.undoId){
+        document.getElementById(cfg.undoId).onclick=()=>{
+          if(path.length===0||finished) return;
+          if(path.length===1){ path=[]; render('Startknoten entfernt.'); return; }
+          const last=path[path.length-1], prev=path[path.length-2];
+          // find the used edge between prev and last and free it
+          for(const i of [...used]){
+            const e=cfg.edges[i];
+            if((e.a===prev&&e.b===last)||(e.a===last&&e.b===prev)){ used.delete(i); break; }
+          }
+          path.pop();
+          render('Letzter Schritt zurückgenommen.');
+        };
+      }
+      render('Klicke einen Knoten an, um zu starten.');
+      return { getAttempts: ()=>path.length };
+    }
+
+    /* ---------------- Submit-then-reveal ---------------- */
+    function openTask(opts){
+      const input = document.getElementById(opts.inputId);
+      const btn = document.getElementById(opts.btnId);
+      const sol = document.getElementById(opts.solId);
+      const warn = document.getElementById(opts.warnId);
+      btn.onclick = function(){
+        const val = input.value.trim();
+        if(val===''){
+          if(warn){ warn.style.display='block'; warn.textContent='Bitte trage zuerst deinen Lösungsvorschlag ein.'; }
+          input.focus(); return;
+        }
+        if(warn) warn.style.display='none';
+        let resultLine = '';
+        if(opts.checkFn){
+          const r = opts.checkFn(val);
+          resultLine = '<div class="check-result '+(r.ok?'correct':'wrong')+'">'+(r.ok?'✓ ':'ℹ ')+r.msg+'</div>';
+        }
+        if(sol.classList.contains('visible')){
+          sol.classList.remove('visible');
+          btn.textContent = 'Musterlösung anzeigen';
+        } else {
+          const slot = sol.querySelector('.check-slot');
+          if(slot) slot.innerHTML = resultLine;
+          sol.classList.add('visible');
+          btn.textContent = 'Musterlösung ausblenden';
+        }
+      };
+    }
+    function choiceTask(opts){
+      const btn = document.getElementById(opts.btnId);
+      const sol = document.getElementById(opts.solId);
+      const warn = document.getElementById(opts.warnId);
+      btn.onclick = function(){
+        const checked = document.querySelector('input[name="'+opts.name+'"]:checked');
+        if(!checked){
+          if(warn){ warn.style.display='block'; warn.textContent='Bitte wähle zuerst eine Antwort aus.'; }
+          return;
+        }
+        if(warn) warn.style.display='none';
+        const ok = checked.value === opts.correctValue;
+        const slot = sol.querySelector('.check-slot');
+        if(slot) slot.innerHTML = '<div class="check-result '+(ok?'correct':'wrong')+'">'+(ok?'✓ Deine Antwort war richtig!':'✗ Deine Antwort war nicht korrekt – vergleiche mit der Musterlösung.')+'</div>';
+        if(sol.classList.contains('visible')){
+          sol.classList.remove('visible');
+          btn.textContent = 'Musterlösung anzeigen';
+        } else {
+          sol.classList.add('visible');
+          btn.textContent = 'Musterlösung ausblenden';
+        }
+      };
+    }
+
+    /* ---------------- w/f toggle-button truth tables ---------------- */
+    // Creates toggle buttons cycling unset → w → f → w → …
+    function makeToggle(btn){
+      btn.dataset.val='';
+      btn.textContent='?';
+      btn.onclick=function(){
+        if(btn.disabled) return;
+        const cur = btn.dataset.val;
+        const next = cur==='' ? 'w' : (cur==='w' ? 'f' : 'w');
+        btn.dataset.val=next;
+        btn.textContent=next;
+        btn.classList.remove('val-w','val-f','correct','wrong');
+        btn.classList.add(next==='w'?'val-w':'val-f');
+      };
+    }
+    </script>
+
+    <!-- ======================= 1 AUSSAGENLOGIK GRUNDLAGEN ======================= -->
+    <section class="page" id="page-logik">
+      <div class="chapter-kicker">Kapitel 1 &middot; Logik</div>
+      <h2 class="chapter-title">Aussagenlogik: Grundlagen</h2>
+      <div class="lernziel">🎯&nbsp;<div><strong>Lernziel:</strong> Du kannst Aussagen von Nicht-Aussagen unterscheiden, die Verknüpfungen NICHT (¬), UND (∧) und ODER (∨) anwenden und eine Wahrheitstafel systematisch ausfüllen.</div></div>
+
+      <p>Eine <strong>Aussage</strong> ist ein Satz, dem man eindeutig einen <strong>Wahrheitswert</strong> zuordnen kann: <strong>wahr (w)</strong> oder <strong>falsch (f)</strong>. &bdquo;7 ist eine Primzahl&ldquo; ist eine (wahre) Aussage. &bdquo;Räum dein Zimmer auf!&ldquo; ist keine Aussage &ndash; ein Befehl kann weder wahr noch falsch sein.</p>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 1.1: Aussage oder nicht?</h5>
+        <p class="exercise-intro">Entscheide für jeden Satz, ob es sich um eine Aussage im Sinne der Aussagenlogik handelt.</p>
+        <div class="task-block">
+          <p class="task-prompt">a) &bdquo;Jeder Eulergraph enthält eine geschlossene Eulertour.&ldquo;</p>
+          <div class="radio-options">
+            <label><input type="radio" name="l11a" value="ja"> Aussage</label>
+            <label><input type="radio" name="l11a" value="nein"> keine Aussage</label>
+          </div>
+          <button class="submit-btn" id="l11a-btn">Antwort abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="l11a-warn"></p>
+          <div class="solution-box" id="l11a-sol">
+            <span class="box-label">Musterlösung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0"><strong>Aussage</strong> &ndash; und zwar eine wahre: Per Definition ist ein Eulergraph genau ein Graph, der mindestens eine geschlossene Eulertour enthält.</p>
+          </div>
+        </div>
+        <div class="task-block">
+          <p class="task-prompt">b) &bdquo;Zeichne das Haus des Nikolaus in einem Zug!&ldquo;</p>
+          <div class="radio-options">
+            <label><input type="radio" name="l11b" value="ja"> Aussage</label>
+            <label><input type="radio" name="l11b" value="nein"> keine Aussage</label>
+          </div>
+          <button class="submit-btn" id="l11b-btn">Antwort abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="l11b-warn"></p>
+          <div class="solution-box" id="l11b-sol">
+            <span class="box-label">Musterlösung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0"><strong>Keine Aussage</strong> &ndash; es handelt sich um eine Aufforderung, der man keinen Wahrheitswert zuordnen kann.</p>
+          </div>
+        </div>
+        <div class="task-block">
+          <p class="task-prompt">c) &bdquo;Das Königsberger Brückenproblem ist lösbar.&ldquo;</p>
+          <div class="radio-options">
+            <label><input type="radio" name="l11c" value="ja"> Aussage</label>
+            <label><input type="radio" name="l11c" value="nein"> keine Aussage</label>
+          </div>
+          <button class="submit-btn" id="l11c-btn">Antwort abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="l11c-warn"></p>
+          <div class="solution-box" id="l11c-sol">
+            <span class="box-label">Musterlösung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0"><strong>Aussage</strong> &ndash; und zwar eine falsche, wie Euler 1736 bewiesen hat (das erfährst du in Kapitel 4!). Auch falsche Sätze sind Aussagen, solange ihr Wahrheitswert eindeutig feststeht.</p>
+          </div>
+        </div>
+      </div>
+
+      <h4 class="subsection-title">Aussagen verknüpfen</h4>
+      <p>Aus einfachen Aussagen A und B lassen sich zusammengesetzte Aussagen bilden:</p>
+      <table>
+        <tr><th>Verknüpfung</th><th>Symbol</th><th>Sprechweise</th><th>wahr genau dann, wenn &hellip;</th></tr>
+        <tr><td>Negation</td><td class="mono">¬A</td><td>&bdquo;nicht A&ldquo;</td><td>A falsch ist</td></tr>
+        <tr><td>Konjunktion</td><td class="mono">A ∧ B</td><td>&bdquo;A und B&ldquo;</td><td>A und B beide wahr sind</td></tr>
+        <tr><td>Disjunktion</td><td class="mono">A ∨ B</td><td>&bdquo;A oder B&ldquo;</td><td>mindestens eine der beiden wahr ist</td></tr>
+      </table>
+      <div class="box note-box">
+        <span class="box-label">Achtung: „oder“ ist nicht „entweder-oder“</span>
+        <p style="margin-bottom:0">Das logische ODER (∨) ist auch dann wahr, wenn <strong>beide</strong> Aussagen wahr sind &ndash; anders als das umgangssprachliche &bdquo;entweder &hellip; oder&ldquo;.</p>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 1.2: Fülle die Wahrheitstafel aus</h5>
+        <p class="exercise-intro">Bestimme den Wahrheitswert von <span class="mono">¬A ∨ (A ∧ B)</span> für alle vier Kombinationen. Klicke die Zellen an, um zwischen <strong>w</strong> und <strong>f</strong> zu wechseln &ndash; erst wenn alle vier Zellen ausgefüllt sind, kannst du prüfen.</p>
+        <div class="task-block">
+          <table style="max-width:440px">
+            <tr><th>A</th><th>B</th><th class="mono">¬A</th><th class="mono">A ∧ B</th><th class="mono">¬A ∨ (A ∧ B)</th></tr>
+            <tr><td>w</td><td>w</td><td>f</td><td>w</td><td><button class="tt-toggle" id="tt-r0"></button></td></tr>
+            <tr><td>w</td><td>f</td><td>f</td><td>f</td><td><button class="tt-toggle" id="tt-r1"></button></td></tr>
+            <tr><td>f</td><td>w</td><td>w</td><td>f</td><td><button class="tt-toggle" id="tt-r2"></button></td></tr>
+            <tr><td>f</td><td>f</td><td>w</td><td>f</td><td><button class="tt-toggle" id="tt-r3"></button></td></tr>
+          </table>
+          <button class="submit-btn" id="tt-check-btn">Wahrheitstafel prüfen</button>
+          <p class="submit-warning" id="tt-warn"></p>
+          <div class="solution-box" id="tt-sol">
+            <span class="box-label">Erklärung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0">Die richtige Spalte lautet <strong>w, f, w, w</strong>: In Zeile 1 ist A∧B wahr, also ist auch die ODER-Verknüpfung wahr. In Zeile 2 sind beide Teilaussagen (¬A und A∧B) falsch. In den Zeilen 3 und 4 ist ¬A wahr, was für das ODER bereits genügt.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="box example-box">
+        <span class="box-label">Wozu das Ganze?</span>
+        <p style="margin-bottom:0">Mit Wahrheitstafeln kann man <strong>&bdquo;mit der Wahrheit rechnen&ldquo;</strong>: Statt zu raten, prüft man systematisch alle denkbaren Fälle. Genau diese Strategie wendest du im nächsten Kapitel auf ein Kriminalrätsel an &ndash; und später beim Ausschließen unmöglicher Wege in Graphen.</p>
+      </div>
+
+      <div class="chapter-nav-footer">
+        <button onclick="showPage('home')">&larr; Startseite</button>
+        <button onclick="showPage('moerder')">Weiter: Logikrätsel Mördersuche &rarr;</button>
+      </div>
+    </section>
+
+    <script>
+    (function(){
+      choiceTask({name:'l11a', btnId:'l11a-btn', solId:'l11a-sol', warnId:'l11a-warn', correctValue:'ja'});
+      choiceTask({name:'l11b', btnId:'l11b-btn', solId:'l11b-sol', warnId:'l11b-warn', correctValue:'nein'});
+      choiceTask({name:'l11c', btnId:'l11c-btn', solId:'l11c-sol', warnId:'l11c-warn', correctValue:'ja'});
+
+      const TT_CORRECT = ['w','f','w','w'];
+      const toggles = [0,1,2,3].map(i=>document.getElementById('tt-r'+i));
+      toggles.forEach(makeToggle);
+      document.getElementById('tt-check-btn').onclick=function(){
+        const warn = document.getElementById('tt-warn');
+        if(toggles.some(t=>t.dataset.val==='')){
+          warn.style.display='block';
+          warn.textContent='Bitte fülle zuerst alle vier Zellen aus (Zellen anklicken).';
+          return;
+        }
+        warn.style.display='none';
+        let allOk=true;
+        toggles.forEach((t,i)=>{
+          t.classList.remove('correct','wrong');
+          const ok = t.dataset.val===TT_CORRECT[i];
+          t.classList.add(ok?'correct':'wrong');
+          if(!ok) allOk=false;
+        });
+        const sol = document.getElementById('tt-sol');
+        sol.querySelector('.check-slot').innerHTML =
+          '<div class="check-result '+(allOk?'correct':'wrong')+'">'+(allOk?'✓ Alle vier Werte richtig – sehr gut!':'✗ Mindestens ein Wert stimmt nicht (rot markiert). Vergleiche mit der Erklärung.')+'</div>';
+        sol.classList.add('visible');
+      };
+    })();
+    </script>
+
+    <!-- ======================= 2 MÖRDERSUCHE ======================= -->
+    <section class="page" id="page-moerder">
+      <div class="chapter-kicker">Kapitel 2 &middot; Logik</div>
+      <h2 class="chapter-title">Logikrätsel: Mördersuche</h2>
+      <div class="lernziel">🎯&nbsp;<div><strong>Lernziel:</strong> Du kannst ein Logikrätsel systematisch lösen, indem du alle Hypothesen in einer Tabelle durchprüfst, statt zu raten &ndash; die Grundidee der Wahrheitstafel.</div></div>
+
+      <div class="box def-box">
+        <span class="box-label">Das Rätsel</span>
+        <p>In der Villa Steinhaus wurde ein wertvolles Gemälde gestohlen. Drei Verdächtige werden verhört und machen je eine Aussage:</p>
+        <ul style="margin-bottom:8px">
+          <li><strong>Anton:</strong> &bdquo;Ich war es nicht.&ldquo;</li>
+          <li><strong>Bruno:</strong> &bdquo;Anton war es.&ldquo;</li>
+          <li><strong>Clara:</strong> &bdquo;Bruno war es.&ldquo;</li>
+        </ul>
+        <p style="margin-bottom:0">Die Kommissarin weiß aus sicherer Quelle: <strong>Genau eine der drei Aussagen ist falsch</strong>, die anderen beiden sind wahr. Außerdem war genau einer der drei der Täter. Wer war es?</p>
+      </div>
+
+      <h4 class="subsection-title">Strategie: Vorwärtsarbeiten mit einer Hypothesen-Tabelle</h4>
+      <p>Statt zu raten, gehen wir <strong>systematisch</strong> vor: Wir nehmen nacheinander an, jeder der drei sei der Täter (drei <strong>Hypothesen</strong>), und prüfen für jede Hypothese, welche Aussagen dann wahr (w) oder falsch (f) wären. Nur die Hypothese, bei der <strong>genau eine</strong> Aussage falsch ist, kann stimmen.</p>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 2.1: Fülle die Hypothesen-Tabelle aus</h5>
+        <p class="exercise-intro">Klicke die Zellen an (w/f): Wenn die Person in der Zeile der Täter wäre &ndash; wäre die Aussage in der Spalte dann wahr oder falsch?</p>
+        <div class="task-block">
+          <table style="max-width:640px">
+            <tr><th>Hypothese</th><th>Anton: „Ich war es nicht“</th><th>Bruno: „Anton war es“</th><th>Clara: „Bruno war es“</th></tr>
+            <tr><td><strong>Anton ist der Täter</strong></td><td><button class="tt-toggle" id="m-r0c0"></button></td><td><button class="tt-toggle" id="m-r0c1"></button></td><td><button class="tt-toggle" id="m-r0c2"></button></td></tr>
+            <tr><td><strong>Bruno ist der Täter</strong></td><td><button class="tt-toggle" id="m-r1c0"></button></td><td><button class="tt-toggle" id="m-r1c1"></button></td><td><button class="tt-toggle" id="m-r1c2"></button></td></tr>
+            <tr><td><strong>Clara ist die Täterin</strong></td><td><button class="tt-toggle" id="m-r2c0"></button></td><td><button class="tt-toggle" id="m-r2c1"></button></td><td><button class="tt-toggle" id="m-r2c2"></button></td></tr>
+          </table>
+          <button class="submit-btn" id="m-check-btn">Tabelle prüfen</button>
+          <p class="submit-warning" id="m-warn"></p>
+          <div class="solution-box" id="m-sol">
+            <span class="box-label">Auswertung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0">Die korrekte Tabelle: Zeile Anton → f, w, f (zwei falsche Aussagen). Zeile Bruno → w, f, w (genau eine falsche Aussage!). Zeile Clara → w, f, f (zwei falsche Aussagen).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 2.2: Überführe den Täter</h5>
+        <p class="exercise-intro">Nur bei einer Hypothese ist genau eine Aussage falsch. Wer ist also der Täter &ndash; und warum?</p>
+        <div class="task-block">
+          <div class="radio-options">
+            <label><input type="radio" name="m-taeter" value="anton"> Anton</label>
+            <label><input type="radio" name="m-taeter" value="bruno"> Bruno</label>
+            <label><input type="radio" name="m-taeter" value="clara"> Clara</label>
+          </div>
+          <textarea class="task-input" id="m-begruendung" placeholder="Begründe mit Hilfe deiner Tabelle …"></textarea>
+          <br><button class="submit-btn" id="m-taeter-btn">Antwort abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="m-taeter-warn"></p>
+          <div class="solution-box" id="m-taeter-sol">
+            <span class="box-label">Musterlösung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0"><strong>Bruno war der Täter.</strong> Nur unter dieser Hypothese ist genau eine Aussage falsch: Antons Aussage &bdquo;Ich war es nicht&ldquo; wäre wahr, Brunos Aussage &bdquo;Anton war es&ldquo; wäre falsch (die einzige!), und Claras Aussage &bdquo;Bruno war es&ldquo; wäre wahr. Bei den Hypothesen &bdquo;Anton&ldquo; und &bdquo;Clara&ldquo; wären dagegen jeweils zwei Aussagen falsch &ndash; Widerspruch zur Information der Kommissarin.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="box example-box">
+        <span class="box-label">Der rote Faden</span>
+        <p style="margin-bottom:0">Diese Tabellen-Strategie &ndash; <strong>alle Fälle systematisch durchprüfen und unmögliche ausschließen</strong> &ndash; ist das Herz der Aussagenlogik. In den folgenden Kapiteln nutzt du dieselbe Denkweise, um zu <em>beweisen</em>, dass manche Graphen-Rätsel lösbar sind und andere prinzipiell nicht.</p>
+      </div>
+
+      <div class="chapter-nav-footer">
+        <button onclick="showPage('logik')">&larr; Aussagenlogik: Grundlagen</button>
+        <button onclick="showPage('nikolaus')">Weiter: Das Haus des Nikolaus &rarr;</button>
+      </div>
+    </section>
+
+    <script>
+    (function(){
+      // correct truth values per hypothesis row (statements: Anton/Bruno/Clara)
+      const M_CORRECT = [
+        ['f','w','f'],  // Anton täter
+        ['w','f','w'],  // Bruno täter
+        ['w','f','f']   // Clara täterin
+      ];
+      const cells = [];
+      for(let r=0;r<3;r++){ cells[r]=[]; for(let c=0;c<3;c++){ const b=document.getElementById('m-r'+r+'c'+c); makeToggle(b); cells[r][c]=b; } }
+      document.getElementById('m-check-btn').onclick=function(){
+        const warn = document.getElementById('m-warn');
+        let empty=false;
+        cells.forEach(row=>row.forEach(b=>{ if(b.dataset.val==='') empty=true; }));
+        if(empty){ warn.style.display='block'; warn.textContent='Bitte fülle zuerst alle neun Zellen aus.'; return; }
+        warn.style.display='none';
+        let allOk=true;
+        cells.forEach((row,r)=>row.forEach((b,c)=>{
+          b.classList.remove('correct','wrong');
+          const ok = b.dataset.val===M_CORRECT[r][c];
+          b.classList.add(ok?'correct':'wrong');
+          if(!ok) allOk=false;
+        }));
+        const sol = document.getElementById('m-sol');
+        sol.querySelector('.check-slot').innerHTML =
+          '<div class="check-result '+(allOk?'correct':'wrong')+'">'+(allOk?'✓ Alle neun Werte richtig! In welcher Zeile ist genau eine Aussage falsch?':'✗ Mindestens ein Wert stimmt nicht (rot markiert). Tipp: Setze die Hypothese der Zeile in jede Aussage ein.')+'</div>';
+        sol.classList.add('visible');
+      };
+
+      // Culprit choice with justification requirement
+      const btn = document.getElementById('m-taeter-btn');
+      btn.onclick=function(){
+        const warn = document.getElementById('m-taeter-warn');
+        const checked = document.querySelector('input[name="m-taeter"]:checked');
+        const just = document.getElementById('m-begruendung').value.trim();
+        if(!checked || just===''){
+          warn.style.display='block';
+          warn.textContent = !checked ? 'Bitte wähle zuerst einen Verdächtigen aus.' : 'Bitte begründe deine Antwort kurz, bevor du die Lösung aufdeckst.';
+          return;
+        }
+        warn.style.display='none';
+        const ok = checked.value==='bruno';
+        const sol = document.getElementById('m-taeter-sol');
+        sol.querySelector('.check-slot').innerHTML =
+          '<div class="check-result '+(ok?'correct':'wrong')+'">'+(ok?'✓ Richtig kombiniert, Kommissarin/Kommissar!':'✗ Leider nicht – vergleiche mit der Musterlösung.')+'</div>';
+        if(sol.classList.contains('visible')){ sol.classList.remove('visible'); btn.textContent='Antwort abgeben & Musterlösung anzeigen'; }
+        else { sol.classList.add('visible'); btn.textContent='Musterlösung ausblenden'; }
+      };
+    })();
+    </script>
+
+    <!-- ======================= 3 HAUS DES NIKOLAUS ======================= -->
+    <section class="page" id="page-nikolaus">
+      <div class="chapter-kicker">Kapitel 3 &middot; Graphen-Rätsel</div>
+      <h2 class="chapter-title">Das Haus des Nikolaus</h2>
+      <div class="lernziel">🎯&nbsp;<div><strong>Lernziel:</strong> Du kannst einen offenen Eulerschen Kantenzug in einem Graphen finden und mit Hilfe der Knotengrade begründen, an welchen Knoten er beginnen und enden muss.</div></div>
+
+      <p>&bdquo;Das ist das Haus vom Ni-ko-laus&ldquo; &ndash; acht Silben, acht Striche. Die berühmte Kinderzeichnung ist in Wahrheit ein Graph mit 5 Knoten und 8 Kanten, und die Aufgabe, ihn <strong>in einem Zug</strong> zu zeichnen (jede Kante genau einmal, ohne den Stift abzusetzen), ist die Suche nach einem <strong>Eulerschen Kantenzug</strong>.</p>
+
+      <div class="demo-box">
+        <h5>✏ Spiel: Zeichne das Haus in einem Zug!</h5>
+        <p style="color:#c9c4e0;font-size:.9rem;margin-bottom:10px">Klicke einen Startknoten an und dann nacheinander benachbarte Knoten. Jeder Klick &bdquo;zeichnet&ldquo; die Kante dazwischen &ndash; jede Kante darf nur einmal benutzt werden. Ziel: alle 8 Kanten!</p>
+        <svg id="nik-svg" viewBox="0 0 360 360" style="width:100%;max-width:380px;height:340px"></svg>
+        <div class="demo-controls">
+          <button class="demo-btn secondary" id="nik-reset">⟲ Neu starten</button>
+          <button class="demo-btn secondary" id="nik-undo">↩ Schritt zurück</button>
+        </div>
+        <div class="demo-output" id="nik-output"></div>
+        <p class="demo-note">Tipp: Wenn du mehrmals in einer Sackgasse landest, probiere andere Startknoten aus – und achte darauf, an welchen Knoten es klappt!</p>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 3.1: An welchen Knoten kann ein erfolgreicher Zug beginnen?</h5>
+        <p class="exercise-intro">Experimentiere zuerst oben im Spiel. Bestimme dann für jeden der fünf Knoten seine <strong>Ordnung</strong> (den Knotengrad) und leite daraus eine Regel ab.</p>
+        <div class="task-block">
+          <p class="task-prompt">Notiere die Grade der fünf Knoten (z. B. „A: 3, B: …“) und deine Beobachtung, wo ein Zug beginnen muss:</p>
+          <textarea class="task-input" id="nik-a1-input" placeholder="Grade der Knoten und deine Regel …"></textarea>
+          <br><button class="submit-btn" id="nik-a1-btn">Lösungsvorschlag abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="nik-a1-warn"></p>
+          <div class="solution-box" id="nik-a1-sol">
+            <span class="box-label">Musterlösung</span>
+            <p>Die Grade: untere Ecken A und B je <strong>Grad 3</strong> (ungerade), obere Ecken C und D je <strong>Grad 4</strong> (gerade), Dachspitze E <strong>Grad 2</strong> (gerade).</p>
+            <p style="margin-bottom:0">Ein erfolgreicher Zug muss an einem der beiden Knoten mit <strong>ungeradem Grad</strong> beginnen und endet dann zwangsläufig am anderen (A → B oder B → A). Begründung: An jedem &bdquo;Durchgangsknoten&ldquo; betritt und verlässt man den Knoten paarweise &ndash; dafür braucht er einen geraden Grad. Nur Start- und Endknoten dürfen einen ungeraden Grad haben. Es handelt sich also um einen <strong>offenen Eulerschen Kantenzug</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="box def-box">
+        <span class="box-label">Satz von Euler (Kriterium für Eulersche Kantenzüge)</span>
+        <p>Für einen zusammenhängenden Graphen gilt:</p>
+        <ul style="margin-bottom:0">
+          <li>Haben <strong>alle</strong> Knoten geraden Grad, existiert eine <strong>geschlossene Eulertour</strong> (Start = Ziel) &ndash; der Graph ist ein <strong>Eulergraph</strong>.</li>
+          <li>Haben <strong>genau zwei</strong> Knoten ungeraden Grad, existiert ein <strong>offener Eulerscher Kantenzug</strong>: Er beginnt am einen und endet am anderen ungeraden Knoten.</li>
+          <li>Haben <strong>mehr als zwei</strong> Knoten ungeraden Grad, ist das Nachzeichnen in einem Zug <strong>unmöglich</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 3.2: Das Haus mit Keller</h5>
+        <p class="exercise-intro">Baut man unter das Haus noch einen &bdquo;Keller&ldquo; (ein zusätzliches Dreieck unter der Grundlinie, also zwei neue Kanten von A und B zu einem neuen Kellerknoten K), ändert sich die Lage. Kann das Haus <em>mit</em> Keller in einem Zug gezeichnet werden &ndash; und falls ja: wo muss man starten?</p>
+        <div class="task-block">
+          <div class="radio-options">
+            <label><input type="radio" name="nik-keller" value="geschlossen"> Ja &ndash; sogar mit Start = Ziel (geschlossene Eulertour)</label>
+            <label><input type="radio" name="nik-keller" value="offen"> Ja &ndash; aber nur als offener Kantenzug mit festen Start-/Endknoten</label>
+            <label><input type="radio" name="nik-keller" value="nein"> Nein &ndash; gar nicht mehr</label>
+          </div>
+          <textarea class="task-input" id="nik-keller-just" placeholder="Begründe mit den Knotengraden …"></textarea>
+          <br><button class="submit-btn" id="nik-keller-btn">Antwort abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="nik-keller-warn"></p>
+          <div class="solution-box" id="nik-keller-sol">
+            <span class="box-label">Musterlösung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0">Mit dem Keller erhalten A und B je eine zusätzliche Kante &ndash; ihr Grad steigt von 3 auf <strong>4 (gerade)</strong>. Der neue Kellerknoten K hat Grad 2 (gerade). Damit haben <strong>alle</strong> Knoten geraden Grad: Das Haus mit Keller besitzt eine <strong>geschlossene Eulertour</strong> &ndash; man kann an einem beliebigen Knoten starten und kehrt am Ende genau dorthin zurück! Der Graph ist jetzt ein Eulergraph.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="box note-box">
+        <span class="box-label">Exkurs: Isomorphe Graphen</span>
+        <p style="margin-bottom:0">Ob du das Haus des Nikolaus &bdquo;schön&ldquo; als Haus zeichnest oder die Knoten ganz anders anordnest, ist für den Graphen unerheblich: Es kommt nur auf die <strong>Beziehungen zwischen Knoten und Kanten</strong> an, nicht auf Längen oder Winkel. Solche durch &bdquo;elastisches Verformen&ldquo; ineinander überführbaren Darstellungen heißen <strong>isomorph</strong> bzw. topologisch äquivalent &ndash; sie besitzen dieselbe Adjazenzmatrix.</p>
+      </div>
+
+      <div class="chapter-nav-footer">
+        <button onclick="showPage('moerder')">&larr; Logikrätsel: Mördersuche</button>
+        <button onclick="showPage('koenigsberg')">Weiter: Königsberger Brücken &rarr;</button>
+      </div>
+    </section>
+
+    <script>
+    (function(){
+      // Haus des Nikolaus: A,B bottom; C,D top; E roof tip
+      const NIK_NODES = [
+        {id:'A', x:80,  y:300},
+        {id:'B', x:280, y:300},
+        {id:'C', x:80,  y:150},
+        {id:'D', x:280, y:150},
+        {id:'E', x:180, y:50}
+      ];
+      const NIK_EDGES = [
+        {a:'A',b:'B'}, // floor
+        {a:'A',b:'C'}, // left wall
+        {a:'B',b:'D'}, // right wall
+        {a:'C',b:'D'}, // ceiling
+        {a:'A',b:'D'}, // diagonal
+        {a:'B',b:'C'}, // diagonal
+        {a:'C',b:'E'}, // roof left
+        {a:'D',b:'E'}  // roof right
+      ];
+      traceGame({
+        svgId:'nik-svg', outputId:'nik-output', resetId:'nik-reset', undoId:'nik-undo',
+        nodes:NIK_NODES, edges:NIK_EDGES,
+        winMsg:'Du hast das Haus des Nikolaus in einem Zug gezeichnet!'
+      });
+      openTask({inputId:'nik-a1-input', btnId:'nik-a1-btn', solId:'nik-a1-sol', warnId:'nik-a1-warn'});
+      choiceTask({name:'nik-keller', btnId:'nik-keller-btn', solId:'nik-keller-sol', warnId:'nik-keller-warn', correctValue:'geschlossen'});
+    })();
+    </script>
+
+    <!-- ======================= 4 KÖNIGSBERG ======================= -->
+    <section class="page" id="page-koenigsberg">
+      <div class="chapter-kicker">Kapitel 4 &middot; Graphen-Rätsel</div>
+      <h2 class="chapter-title">Das Königsberger Brückenproblem</h2>
+      <div class="lernziel">🎯&nbsp;<div><strong>Lernziel:</strong> Du kannst mit dem Euler-Kriterium <em>beweisen</em>, dass ein Rundgang über alle sieben Königsberger Brücken unmöglich ist &ndash; ein Musterbeispiel für eine logische Argumentationskette.</div></div>
+
+      <p>Durch die Stadt Königsberg (heute Kaliningrad) fließt der Fluss Pregel. Er umschließt eine Insel und teilt die Stadt in vier Landgebiete, die im 18.&nbsp;Jahrhundert durch <strong>sieben Brücken</strong> verbunden waren. Die Bürger fragten sich: <em>Gibt es einen Spaziergang, der jede Brücke genau einmal überquert?</em> Leonhard Euler löste die Frage 1736 &ndash; und begründete damit die Graphentheorie: Er abstrahierte die Landgebiete zu <strong>Knoten</strong> und die Brücken zu <strong>Kanten</strong> (ein Multigraph mit Mehrfachkanten!).</p>
+
+      <div class="demo-box">
+        <h5>🌉 Spiel: Versuche den Brücken-Spaziergang!</h5>
+        <p style="color:#c9c4e0;font-size:.9rem;margin-bottom:10px">N = Nordufer, S = Südufer, I = Insel (Kneiphof), O = östliches Landgebiet. Die 7 Kanten sind die Brücken. Klicke wie beim Nikolaus-Haus Knoten für Knoten &ndash; schaffst du alle 7 Brücken in einem Zug?</p>
+        <svg id="kb-svg" viewBox="0 0 420 340" style="width:100%;max-width:440px;height:320px"></svg>
+        <div class="demo-controls">
+          <button class="demo-btn secondary" id="kb-reset">⟲ Neu starten</button>
+          <button class="demo-btn secondary" id="kb-undo">↩ Schritt zurück</button>
+        </div>
+        <div class="demo-output" id="kb-output"></div>
+        <p class="demo-note">Zwischen manchen Gebieten gibt es zwei Brücken (gebogene Doppelkanten) – jede zählt einzeln!</p>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 4.1: Bestimme die Knotengrade</h5>
+        <p class="exercise-intro">Zähle für jedes der vier Landgebiete, wie viele Brücken dort münden.</p>
+        <div class="task-block">
+          <div class="task-row">
+            <label>N: <input type="text" class="task-input" id="kb-deg-n" style="max-width:70px"></label>
+            <label>I: <input type="text" class="task-input" id="kb-deg-i" style="max-width:70px"></label>
+            <label>O: <input type="text" class="task-input" id="kb-deg-o" style="max-width:70px"></label>
+            <label>S: <input type="text" class="task-input" id="kb-deg-s" style="max-width:70px"></label>
+          </div>
+          <button class="submit-btn" id="kb-deg-btn">Lösungsvorschlag abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="kb-deg-warn"></p>
+          <div class="solution-box" id="kb-deg-sol">
+            <span class="box-label">Musterlösung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0">N hat Grad <strong>3</strong> (2 Brücken zur Insel + 1 zum Ostgebiet), I hat Grad <strong>5</strong> (2 nach N, 2 nach S, 1 nach O), O hat Grad <strong>3</strong> (je 1 nach N, I und S), S hat Grad <strong>3</strong> (2 zur Insel + 1 zum Ostgebiet).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 4.2: Der Beweis der Unmöglichkeit</h5>
+        <p class="exercise-intro">Wende nun das Euler-Kriterium aus Kapitel 3 an: Ist der gesuchte Spaziergang möglich?</p>
+        <div class="task-block">
+          <div class="radio-options">
+            <label><input type="radio" name="kb-fazit" value="tour"> Ja, sogar als Rundweg (geschlossene Eulertour)</label>
+            <label><input type="radio" name="kb-fazit" value="offen"> Ja, aber nur mit verschiedenen Start- und Endpunkten</label>
+            <label><input type="radio" name="kb-fazit" value="nein"> Nein, der Spaziergang ist unmöglich</label>
+          </div>
+          <textarea class="task-input" id="kb-fazit-just" placeholder="Formuliere die Argumentationskette: Anzahl ungerader Knoten → Folgerung …"></textarea>
+          <br><button class="submit-btn" id="kb-fazit-btn">Antwort abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="kb-fazit-warn"></p>
+          <div class="solution-box" id="kb-fazit-sol">
+            <span class="box-label">Musterlösung: eine logische Argumentationskette</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0">(1)&nbsp;Alle <strong>vier</strong> Knoten haben ungeraden Grad (3, 5, 3, 3). (2)&nbsp;Ein Eulerscher Kantenzug erlaubt aber höchstens <strong>zwei</strong> Knoten mit ungeradem Grad (nur Start und Ziel). (3)&nbsp;Vier ist mehr als zwei. <strong>Folgerung:</strong> Der Spaziergang über alle sieben Brücken ist <em>unmöglich</em> &ndash; nicht &bdquo;nur noch nicht gefunden&ldquo;, sondern beweisbar ausgeschlossen. Genau das ist der Unterschied zwischen Probieren und mathematischem Argumentieren: Euler musste nicht alle denkbaren Wege durchprobieren, um sicher zu sein.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="box example-box">
+        <span class="box-label">Verwandte Rätsel</span>
+        <p style="margin-bottom:0">Mit demselben Kriterium lassen sich viele Alltagsrätsel knacken: der <strong>Wohnungsrundgang</strong> (kann man durch jede Tür genau einmal gehen?) oder das <strong>Nachtwächterproblem</strong> (jede Straße genau einmal ablaufen). Immer gilt: Landgebiete/Räume/Kreuzungen als Knoten, Brücken/Türen/Straßen als Kanten modellieren &ndash; dann Knotengrade zählen!</p>
+      </div>
+
+      <div class="chapter-nav-footer">
+        <button onclick="showPage('nikolaus')">&larr; Das Haus des Nikolaus</button>
+        <button onclick="showPage('hamilton')">Weiter: Sitzordnung &amp; Hamilton &rarr;</button>
+      </div>
+    </section>
+
+    <script>
+    (function(){
+      const KB_NODES = [
+        {id:'N', x:210, y:50,  sub:'Nordufer'},
+        {id:'I', x:150, y:170, sub:'Insel'},
+        {id:'O', x:350, y:170, sub:'Ostgebiet'},
+        {id:'S', x:210, y:290, sub:'Südufer'}
+      ];
+      const KB_EDGES = [
+        {a:'N',b:'I', bend:28},
+        {a:'N',b:'I', bend:-28},
+        {a:'S',b:'I', bend:28},
+        {a:'S',b:'I', bend:-28},
+        {a:'N',b:'O'},
+        {a:'S',b:'O'},
+        {a:'I',b:'O'}
+      ];
+      traceGame({
+        svgId:'kb-svg', outputId:'kb-output', resetId:'kb-reset', undoId:'kb-undo',
+        nodes:KB_NODES, edges:KB_EDGES,
+        winMsg:'Moment – das dürfte eigentlich gar nicht möglich sein! Prüfe die Aufgaben unten.'
+      });
+
+      // degree inputs: require all four before reveal, check values
+      const btn = document.getElementById('kb-deg-btn');
+      btn.onclick=function(){
+        const warn = document.getElementById('kb-deg-warn');
+        const vals = ['n','i','o','s'].map(k=>document.getElementById('kb-deg-'+k).value.trim());
+        if(vals.some(v=>v==='')){
+          warn.style.display='block'; warn.textContent='Bitte fülle zuerst alle vier Felder aus.'; return;
+        }
+        warn.style.display='none';
+        const correct = ['3','5','3','3'];
+        const allOk = vals.every((v,i)=>v===correct[i]);
+        const sol = document.getElementById('kb-deg-sol');
+        sol.querySelector('.check-slot').innerHTML =
+          '<div class="check-result '+(allOk?'correct':'wrong')+'">'+(allOk?'✓ Alle vier Grade richtig!':'✗ Mindestens ein Grad stimmt nicht (deine Eingabe: N='+vals[0]+', I='+vals[1]+', O='+vals[2]+', S='+vals[3]+').')+'</div>';
+        if(sol.classList.contains('visible')){ sol.classList.remove('visible'); btn.textContent='Lösungsvorschlag abgeben & Musterlösung anzeigen'; }
+        else { sol.classList.add('visible'); btn.textContent='Musterlösung ausblenden'; }
+      };
+
+      choiceTask({name:'kb-fazit', btnId:'kb-fazit-btn', solId:'kb-fazit-sol', warnId:'kb-fazit-warn', correctValue:'nein'});
+    })();
+    </script>
+
+    <!-- ======================= 5 HAMILTON / SITZORDNUNG ======================= -->
+    <section class="page" id="page-hamilton">
+      <div class="chapter-kicker">Kapitel 5 &middot; Graphen-Rätsel</div>
+      <h2 class="chapter-title">Sitzordnung und Hamilton-Kreise</h2>
+      <div class="lernziel">🎯&nbsp;<div><strong>Lernziel:</strong> Du kannst den Unterschied zwischen Eulerschen Kantenzügen (alle <em>Kanten</em>) und Hamilton-Kreisen (alle <em>Knoten</em>) erklären und ein Sitzordnungsproblem als Suche nach einem Hamilton-Kreis lösen.</div></div>
+
+      <p>Bei Euler ging es darum, alle <strong>Kanten</strong> genau einmal zu durchlaufen. Jetzt drehen wir die Frage um: Gesucht ist ein Rundweg, der alle <strong>Knoten</strong> genau einmal besucht &ndash; ein <strong>Hamilton-Kreis</strong>. Dabei müssen nicht alle Kanten benutzt werden! Ein Graph mit mindestens einem Hamilton-Kreis heißt <strong>Hamiltongraph</strong>.</p>
+
+      <div class="box def-box">
+        <span class="box-label">Das Sitzordnungsproblem</span>
+        <p>Sechs Freunde wollen an einem <strong>runden Tisch</strong> so sitzen, dass jeder neben zwei Personen sitzt, die er mag. Wer wen mag, zeigt der Sympathie-Graph unten (Kante = &bdquo;mögen sich&ldquo;):</p>
+        <p style="margin-bottom:0">Jede gültige Sitzordnung entspricht genau einem <strong>Hamilton-Kreis</strong> in diesem Graphen: Die Reihenfolge am Tisch ist ein Rundweg durch alle sechs Knoten, bei dem aufeinanderfolgende Personen durch eine Kante verbunden sein müssen!</p>
+      </div>
+
+      <div class="demo-box">
+        <h5>🪑 Spiel: Finde eine gültige Sitzordnung</h5>
+        <p style="color:#c9c4e0;font-size:.9rem;margin-bottom:10px">Klicke die Personen in der Reihenfolge an, in der sie am runden Tisch sitzen sollen. Aufeinanderfolgende Personen müssen sich mögen (Kante!) &ndash; und die letzte Person muss auch die erste mögen, damit sich der Kreis schließt.</p>
+        <svg id="ham-svg" viewBox="0 0 420 360" style="width:100%;max-width:440px;height:340px"></svg>
+        <div class="demo-controls">
+          <button class="demo-btn secondary" id="ham-reset">⟲ Neu starten</button>
+        </div>
+        <div class="demo-output" id="ham-output"></div>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 5.1: Euler oder Hamilton?</h5>
+        <p class="exercise-intro">Ordne die beiden Fragestellungen begrifflich korrekt zu.</p>
+        <div class="task-block">
+          <p class="task-prompt">&bdquo;Der Winterdienst will jede Straße des Viertels genau einmal abfahren.&ldquo; Was wird gesucht?</p>
+          <div class="radio-options">
+            <label><input type="radio" name="ham-a1" value="euler"> Ein Eulerscher Kantenzug (alle Kanten genau einmal)</label>
+            <label><input type="radio" name="ham-a1" value="hamilton"> Ein Hamilton-Kreis (alle Knoten genau einmal)</label>
+          </div>
+          <button class="submit-btn" id="ham-a1-btn">Antwort abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="ham-a1-warn"></p>
+          <div class="solution-box" id="ham-a1-sol">
+            <span class="box-label">Musterlösung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0">Ein <strong>Eulerscher Kantenzug</strong>: Die Straßen sind Kanten, und jede Kante soll genau einmal durchlaufen werden. Ob Kreuzungen (Knoten) mehrfach passiert werden, ist egal.</p>
+          </div>
+        </div>
+        <div class="task-block">
+          <p class="task-prompt">&bdquo;Eine Paketbotin will jede Kundin ihrer Tour genau einmal besuchen und am Ende zum Depot zurückkehren.&ldquo; Was wird gesucht?</p>
+          <div class="radio-options">
+            <label><input type="radio" name="ham-a2" value="euler"> Ein Eulerscher Kantenzug (alle Kanten genau einmal)</label>
+            <label><input type="radio" name="ham-a2" value="hamilton"> Ein Hamilton-Kreis (alle Knoten genau einmal)</label>
+          </div>
+          <button class="submit-btn" id="ham-a2-btn">Antwort abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="ham-a2-warn"></p>
+          <div class="solution-box" id="ham-a2-sol">
+            <span class="box-label">Musterlösung</span>
+            <div class="check-slot"></div>
+            <p style="margin:8px 0 0">Ein <strong>Hamilton-Kreis</strong>: Die Stationen sind Knoten, jede soll genau einmal besucht werden, nicht jede Straße muss befahren werden. Sucht man zusätzlich den <em>kürzesten</em> Hamilton-Kreis in einem bewerteten Graphen, spricht man vom berühmten <strong>Travelling-Salesman-Problem (TSP)</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="box note-box">
+        <span class="box-label">Ein ungelöstes Problem der Mathematik</span>
+        <p style="margin-bottom:0">Für Eulersche Kantenzüge gibt es ein einfaches Kriterium (Knotengrade zählen!). Für Hamilton-Kreise dagegen ist <strong>kein</strong> vergleichbar schnelles, notwendiges und hinreichendes Kriterium bekannt: Die Frage nach der Existenz von Hamilton-Kreisen gehört zu den algorithmisch schwierigsten Problemen der Mathematik (den sogenannten <strong>NP-vollständigen</strong> Problemen). Bei großen Graphen bleibt praktisch nur systematisches Probieren &ndash; genau deshalb ist auch das Travelling-Salesman-Problem so berüchtigt.</p>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 5.2: Wie viele Sitzordnungen gibt es?</h5>
+        <p class="exercise-intro">Du hast oben (mindestens) einen Hamilton-Kreis gefunden. Gibt es im Sympathie-Graphen noch weitere, wirklich verschiedene Sitzordnungen? (Zwei Sitzordnungen gelten als gleich, wenn sie durch Drehen des Tisches oder Spiegeln der Reihenfolge auseinander hervorgehen.)</p>
+        <div class="task-block">
+          <textarea class="task-input" id="ham-a3-input" placeholder="Deine gefundenen Sitzordnungen und deine Antwort …"></textarea>
+          <br><button class="submit-btn" id="ham-a3-btn">Lösungsvorschlag abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="ham-a3-warn"></p>
+          <div class="solution-box" id="ham-a3-sol">
+            <span class="box-label">Musterlösung</span>
+            <p>Es gibt genau <strong>zwei</strong> wesentlich verschiedene Sitzordnungen:</p>
+            <p>(1) Anna – Ben – Cem – Dilara – Emil – Fiona – (Anna): der &bdquo;äußere Ring&ldquo;.</p>
+            <p>(2) Anna – Dilara – Cem – Ben – Emil – Fiona – (Anna): hier werden die Sympathie-Kanten Anna–Dilara und Ben–Emil genutzt.</p>
+            <p style="margin-bottom:0">Alle weiteren gültigen Klick-Reihenfolgen sind nur Drehungen oder Spiegelungen dieser beiden Kreise. Beachte: Beide Hamilton-Kreise lassen jeweils zwei Sympathie-Kanten ungenutzt &ndash; ein Hamilton-Kreis muss eben nicht alle Kanten enthalten.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapter-nav-footer">
+        <button onclick="showPage('koenigsberg')">&larr; Königsberger Brücken</button>
+        <button onclick="showPage('kruege')">Weiter: Die drei Krüge &rarr;</button>
+      </div>
+    </section>
+
+    <script>
+    (function(){
+      const HAM_NODES = [
+        {id:'Anna',   label:'A', sub:'Anna',   x:210, y:40},
+        {id:'Ben',    label:'B', sub:'Ben',    x:360, y:120},
+        {id:'Cem',    label:'C', sub:'Cem',    x:360, y:250},
+        {id:'Dilara', label:'D', sub:'Dilara', x:210, y:320},
+        {id:'Emil',   label:'E', sub:'Emil',   x:60,  y:250},
+        {id:'Fiona',  label:'F', sub:'Fiona',  x:60,  y:120}
+      ];
+      const HAM_EDGES = [
+        {a:'Anna',b:'Ben'},{a:'Ben',b:'Cem'},{a:'Cem',b:'Dilara'},
+        {a:'Dilara',b:'Emil'},{a:'Emil',b:'Fiona'},{a:'Fiona',b:'Anna'},
+        {a:'Anna',b:'Dilara'},{a:'Ben',b:'Emil'}
+      ];
+      const svg = document.getElementById('ham-svg');
+      const out = document.getElementById('ham-output');
+      let seating=[];
+      let done=false;
+      function hasEdge(u,v){ return HAM_EDGES.some(e=>(e.a===u&&e.b===v)||(e.a===v&&e.b===u)); }
+      function render(msg){
+        const cur = seating.length? seating[seating.length-1] : null;
+        const nodes = HAM_NODES.map(n=>({...n,
+          color: n.id===cur&&!done ? '#f59e0b' : (seating.includes(n.id)?'#7c3aed':'#3d3760'),
+          sub: seating.includes(n.id) ? (n.sub+' ('+(seating.indexOf(n.id)+1)+'.)') : n.sub,
+          onClick:()=>click(n.id)
+        }));
+        const edges = HAM_EDGES.map(e=>{
+          let onPath=false;
+          for(let i=0;i<seating.length-1;i++){
+            if((seating[i]===e.a&&seating[i+1]===e.b)||(seating[i]===e.b&&seating[i+1]===e.a)) onPath=true;
+          }
+          if(done && seating.length===6){
+            const u=seating[5], v=seating[0];
+            if((e.a===u&&e.b===v)||(e.a===v&&e.b===u)) onPath=true;
+          }
+          return {...e, highlight:onPath, color:onPath?'#34d399':undefined};
+        });
+        drawGraph(svg, nodes, edges, {});
+        out.textContent = (msg? msg+'\n':'') + 'Sitzordnung bisher: '+(seating.length? seating.join(' – ') : '(leer)');
+      }
+      function click(id){
+        if(done) return;
+        if(seating.includes(id)){ render('⚠ '+id+' sitzt bereits am Tisch!'); return; }
+        if(seating.length>0){
+          const cur = seating[seating.length-1];
+          if(!hasEdge(cur,id)){ render('⚠ '+cur+' und '+id+' mögen sich nicht – sie können nicht nebeneinander sitzen!'); return; }
+        }
+        seating.push(id);
+        if(seating.length===6){
+          if(hasEdge(seating[5], seating[0])){
+            done=true;
+            render('🎉 GÜLTIGE SITZORDNUNG! Der Kreis schließt sich: '+seating[5]+' und '+seating[0]+' mögen sich. Du hast einen HAMILTON-KREIS gefunden!');
+          } else {
+            render('✗ Fast! Alle sechs sitzen, aber '+seating[5]+' und '+seating[0]+' mögen sich nicht – der Kreis schließt sich nicht. Starte neu und probiere eine andere Reihenfolge.');
+          }
+          return;
+        }
+        render();
+      }
+      document.getElementById('ham-reset').onclick=()=>{ seating=[]; done=false; render('Neu gestartet. Wen setzt du zuerst?'); };
+      render('Klicke die erste Person an.');
+
+      choiceTask({name:'ham-a1', btnId:'ham-a1-btn', solId:'ham-a1-sol', warnId:'ham-a1-warn', correctValue:'euler'});
+      choiceTask({name:'ham-a2', btnId:'ham-a2-btn', solId:'ham-a2-sol', warnId:'ham-a2-warn', correctValue:'hamilton'});
+      openTask({inputId:'ham-a3-input', btnId:'ham-a3-btn', solId:'ham-a3-sol', warnId:'ham-a3-warn'});
+    })();
+    </script>
+
+    <!-- ======================= 6 DREI KRÜGE ======================= -->
+    <section class="page" id="page-kruege">
+      <div class="chapter-kicker">Kapitel 6 &middot; Graphen-Rätsel</div>
+      <h2 class="chapter-title">Das Umfüllrätsel: Die drei Krüge</h2>
+      <div class="lernziel">🎯&nbsp;<div><strong>Lernziel:</strong> Du kannst ein Umfüllrätsel durch systematisches Vorwärtsarbeiten lösen und erklären, wie sich das Rätsel als Suche nach dem kürzesten Kantenzug in einem gerichteten Zustandsgraphen auffassen lässt.</div></div>
+
+      <div class="box def-box">
+        <span class="box-label">Das Rätsel</span>
+        <p style="margin-bottom:0">Ein Krug, der genau <strong>8 Liter</strong> fasst, ist bis zum Rand mit Wasser gefüllt. Es stehen außerdem zwei leere Krüge mit <strong>5&nbsp;l</strong> und <strong>3&nbsp;l</strong> Fassungsvermögen zur Verfügung &ndash; sonst nichts (keine Markierungen, keine Waage!). Gelingt es dir, die 8 Liter <strong>gerecht auf zwei Krüge zu verteilen</strong> (4&nbsp;l + 4&nbsp;l)? Wie oft musst du dazu mindestens umschütten?</p>
+      </div>
+
+      <p>Beim Umschütten gilt: Es wird immer so lange gegossen, bis entweder der <strong>Ausgangskrug leer</strong> oder der <strong>Zielkrug voll</strong> ist &ndash; anders lässt sich ohne Markierungen keine exakte Menge abmessen.</p>
+
+      <div class="demo-box">
+        <h5>🏺 Spiel: Schütte um!</h5>
+        <div class="jug-row">
+          <div class="jug">
+            <div class="glass" style="height:160px"><div class="water" id="jug-a-water"></div></div>
+            <div class="amount" id="jug-a-amount">8 l</div>
+            <div class="cap-label">8-l-Krug</div>
+          </div>
+          <div class="jug">
+            <div class="glass" style="height:110px"><div class="water" id="jug-b-water"></div></div>
+            <div class="amount" id="jug-b-amount">0 l</div>
+            <div class="cap-label">5-l-Krug</div>
+          </div>
+          <div class="jug">
+            <div class="glass" style="height:70px"><div class="water" id="jug-c-water"></div></div>
+            <div class="amount" id="jug-c-amount">0 l</div>
+            <div class="cap-label">3-l-Krug</div>
+          </div>
+        </div>
+        <div class="pour-grid">
+          <button class="demo-btn" id="pour-ab">8&nbsp;l → 5&nbsp;l</button>
+          <button class="demo-btn" id="pour-ac">8&nbsp;l → 3&nbsp;l</button>
+          <button class="demo-btn" id="pour-ba">5&nbsp;l → 8&nbsp;l</button>
+          <button class="demo-btn" id="pour-bc">5&nbsp;l → 3&nbsp;l</button>
+          <button class="demo-btn" id="pour-ca">3&nbsp;l → 8&nbsp;l</button>
+          <button class="demo-btn" id="pour-cb">3&nbsp;l → 5&nbsp;l</button>
+        </div>
+        <div class="demo-controls">
+          <button class="demo-btn secondary" id="jug-reset">⟲ Neu starten</button>
+        </div>
+        <div class="demo-output" id="jug-output"></div>
+        <p class="demo-note">Ziel: Zustand (4, 4, 0). Die Rekordlösung schafft es in 7 Umschüttvorgängen!</p>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 6.1: Deine Lösung</h5>
+        <p class="exercise-intro">Löse das Rätsel zuerst oben im Spiel (mindestens ein Umschüttversuch nötig). Wie viele Schritte hast du gebraucht? Erst dann kannst du die optimale Lösung aufdecken.</p>
+        <div class="task-block">
+          <button class="submit-btn" id="jug-sol-btn">Optimale Lösung anzeigen</button>
+          <p class="submit-warning" id="jug-sol-warn"></p>
+          <div class="solution-box" id="jug-sol-sol">
+            <span class="box-label">Musterlösung: 7 Umschüttvorgänge</span>
+            <p class="mono" style="font-size:.88rem">(8,0,0) → (3,5,0) → (3,2,3) → (6,2,0) → (6,0,2) → (1,5,2) → (1,4,3) → <strong>(4,4,0)</strong></p>
+            <p>In Worten: 8→5 · 5→3 · 3→8 · 5→3 · 8→5 · 5→3 · 3→8.</p>
+            <p style="margin-bottom:0">Beginnt man stattdessen mit dem Umschütten in den <strong>kleinsten</strong> Krug (8→3), gelangt man ebenfalls zum Ziel &ndash; benötigt aber <strong>8 Schritte</strong>. Die 7-Schritte-Lösung ist optimal: Weniger geht nicht.</p>
+          </div>
+        </div>
+      </div>
+
+      <h4 class="subsection-title">Die Graphen-Brille: Zustände als Knoten</h4>
+      <p>Was hat das Umfüllrätsel mit Graphen zu tun? Sehr viel! Fasse jede denkbare <strong>Füllstandskombination</strong> der drei Krüge als <strong>Zustand</strong> auf &ndash; z.&nbsp;B. das Tripel (3,5,0). Jeder Zustand ist ein <strong>Knoten</strong>, jeder erlaubte Umschüttvorgang eine <strong>gerichtete Kante</strong> zwischen zwei Zuständen. Das Rätsel wird damit zur Frage: <em>Was ist der kürzeste Kantenzug vom Startknoten (8,0,0) zum Zielknoten (4,4,0) in diesem Zustandsgraphen?</em></p>
+
+      <div class="box example-box">
+        <span class="box-label">Ausblick: Auf Graphen „Billard spielen“</span>
+        <p style="margin-bottom:0">Es gibt sogar ein verblüffend elegantes, grafisches Lösungsverfahren: Man deutet die Zustände als Punkte in einem Dreiecksraster (&bdquo;trilineare Koordinaten&ldquo; &ndash; die Füllstände entsprechen den Abständen zu den Dreiecksseiten, nach dem <strong>Satz von Viviani</strong>). Die erreichbaren Zustände liegen auf dem Rand eines Parallelogramms, und der Lösungsweg verläuft wie eine <strong>Billardkugel</strong>, die an den Rändern nach dem Reflexionsgesetz abprallt! Verfolgt man die Kugel von (8,0,0) aus, landet man nach genau 7 Banden im Ziel (4,4,0). So lassen sich auch ähnliche Umfüllrätsel elegant konstruieren und lösen.</p>
+      </div>
+
+      <div class="exercise-block">
+        <h5>Aufgabe 6.2: Der Zustandsgraph</h5>
+        <p class="exercise-intro">Beantworte mit der Graphen-Brille: Warum ist der Zustandsgraph des Umfüllrätsels ein <em>gerichteter</em> Graph? Gib ein konkretes Zustandspaar an, bei dem die Kante nur in eine Richtung existiert.</p>
+        <div class="task-block">
+          <textarea class="task-input" id="kr-a2-input" placeholder="Deine Begründung mit Beispiel …"></textarea>
+          <br><button class="submit-btn" id="kr-a2-btn">Lösungsvorschlag abgeben &amp; Musterlösung anzeigen</button>
+          <p class="submit-warning" id="kr-a2-warn"></p>
+          <div class="solution-box" id="kr-a2-sol">
+            <span class="box-label">Musterlösung</span>
+            <p>Der Zustandsgraph muss <strong>gerichtet</strong> sein, weil ein Umschüttvorgang im Allgemeinen <strong>nicht durch einen einzigen Umschüttvorgang rückgängig</strong> gemacht werden kann: Es wird ja immer so lange gegossen, bis die Quelle leer oder das Ziel voll ist &ndash; beim &bdquo;Zurückschütten&ldquo; fließt daher oft eine andere Menge als beim Hinschütten.</p>
+            <p style="margin-bottom:0"><strong>Konkretes Beispiel:</strong> Vom Zustand (3,2,3) führt der Umschüttvorgang 5→8 zum Zustand (5,0,3) &ndash; es fließen 2 Liter. Der umgekehrte Vorgang 8→5 würde von (5,0,3) aus aber so lange gießen, bis der 5-l-Krug <em>voll</em> ist: Es fließen 5 Liter, und man landet bei (0,5,3), nicht bei (3,2,3). Die Kante von (3,2,3) nach (5,0,3) existiert also nur in eine Richtung. (Manche andere Kanten existieren durchaus in beiden Richtungen &ndash; aber schon eine einzige Einbahn-Kante macht den Graphen gerichtet.)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapter-nav-footer">
+        <button onclick="showPage('hamilton')">&larr; Sitzordnung &amp; Hamilton</button>
+        <button onclick="showPage('home')">Zurück zur Startseite &rarr;</button>
+      </div>
+    </section>
+
+    <script>
+    (function(){
+      const CAP = {a:8, b:5, c:3};
+      const GLASS_H = {a:160, b:110, c:70}; // px, proportional to capacity (20px per litre)
+      let jug = {a:8, b:0, c:0};
+      let steps = 0;
+      let history = ['(8,0,0)'];
+      let solved = false;
+      let attempted = false;
+      function renderJugs(msg){
+        ['a','b','c'].forEach(k=>{
+          const pct = (jug[k]/CAP[k])*100;
+          document.getElementById('jug-'+k+'-water').style.height = pct+'%';
+          document.getElementById('jug-'+k+'-amount').textContent = jug[k]+' l';
+        });
+        const out = document.getElementById('jug-output');
+        let text = 'Zustand: ('+jug.a+','+jug.b+','+jug.c+')   |   Umschüttvorgänge: '+steps+
+          '\nWeg im Zustandsgraphen:\n'+history.join(' → ');
+        if(jug.a===4 && jug.b===4){
+          solved = true;
+          text = '🎉 GESCHAFFT in '+steps+' Schritten! '+(steps===7?'Das ist die optimale Lösung – Rekord!':'(Die optimale Lösung braucht nur 7 Schritte – schaffst du das auch?)')+'\n'+text;
+        }
+        if(msg) text = msg+'\n'+text;
+        out.textContent = text;
+      }
+      function pour(from,to){
+        if(jug.a===4&&jug.b===4) return; // already solved; require reset
+        const amount = Math.min(jug[from], CAP[to]-jug[to]);
+        attempted = true;
+        if(amount===0){
+          renderJugs('⚠ Nichts zu schütten: Entweder ist der Ausgangskrug leer oder der Zielkrug voll.');
+          return;
+        }
+        jug[from]-=amount; jug[to]+=amount;
+        steps++;
+        history.push('('+jug.a+','+jug.b+','+jug.c+')');
+        renderJugs();
+      }
+      document.getElementById('pour-ab').onclick=()=>pour('a','b');
+      document.getElementById('pour-ac').onclick=()=>pour('a','c');
+      document.getElementById('pour-ba').onclick=()=>pour('b','a');
+      document.getElementById('pour-bc').onclick=()=>pour('b','c');
+      document.getElementById('pour-ca').onclick=()=>pour('c','a');
+      document.getElementById('pour-cb').onclick=()=>pour('c','b');
+      document.getElementById('jug-reset').onclick=()=>{
+        jug={a:8,b:0,c:0}; steps=0; history=['(8,0,0)']; solved=false;
+        renderJugs('Neu gestartet.');
+      };
+      renderJugs('Schütte um, bis zwei Krüge je 4 Liter enthalten!');
+
+      // solution reveal gated on at least one own pour attempt
+      const solBtn = document.getElementById('jug-sol-btn');
+      solBtn.onclick=function(){
+        const warn = document.getElementById('jug-sol-warn');
+        if(!attempted){
+          warn.style.display='block';
+          warn.textContent='Probiere zuerst selbst mindestens einen Umschüttvorgang im Spiel oben!';
+          return;
+        }
+        warn.style.display='none';
+        const sol = document.getElementById('jug-sol-sol');
+        if(sol.classList.contains('visible')){ sol.classList.remove('visible'); solBtn.textContent='Optimale Lösung anzeigen'; }
+        else { sol.classList.add('visible'); solBtn.textContent='Optimale Lösung ausblenden'; }
+      };
+
+      openTask({inputId:'kr-a2-input', btnId:'kr-a2-btn', solId:'kr-a2-sol', warnId:'kr-a2-warn'});
+    })();
+    </script>
+
+  </main>
+</div>
+</body>
+</html>
